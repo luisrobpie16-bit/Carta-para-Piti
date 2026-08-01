@@ -342,6 +342,8 @@ class Component extends DCLogic {
       if (el.querySelector('.book-stack')) this.wireBook(el);
       else this.wireOne(el);
     });
+    // Mostrar cupón automáticamente al cargar
+    setTimeout(() => this.showCupon(), 800);
   }
 
   componentWillUnmount() {
