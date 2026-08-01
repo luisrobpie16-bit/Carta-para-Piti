@@ -117,6 +117,28 @@
     .page-flower{position:absolute;z-index:0;pointer-events:none}
     .book-p{font:400 17px/1.75 var(--font-body);color:#4A3626}
     .book-word{color:#8B6B3D !important;border-bottom-color:rgba(139,107,61,.5) !important}
+
+    /* Estilos del Cupón */
+    .cupone-container{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9999}
+    .cupone-container.active{display:flex}
+    .cupone-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(2px)}
+    .cupone{position:relative;z-index:10;width:90%;max-width:380px;background:linear-gradient(135deg,#F5EAD9 0%,#EDDBC0 100%);border:3px solid #7A5230;border-radius:8px;padding:0;box-shadow:inset 0 0 0 2px #C9962C,0 20px 40px rgba(0,0,0,.3),0 0 20px rgba(201,150,44,.3);position:relative;overflow:hidden;animation:cuponPop .5s cubic-bezier(.68,.55,.265,1.55) forwards}
+    .cupone::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background-image:repeating-linear-gradient(90deg,transparent,transparent 10px,rgba(255,255,255,.1) 10px,rgba(255,255,255,.1) 20px),repeating-linear-gradient(0deg,transparent,transparent 1px,rgba(0,0,0,.05) 1px,rgba(0,0,0,.05) 2px);pointer-events:none}
+    .cupone-header{padding:24px 20px 16px;text-align:center;border-bottom:2px dashed #8B6B3D;position:relative;background:rgba(201,150,44,.1)}
+    .cupone-seal{width:60px;height:60px;margin:0 auto 12px;color:#8B3A3A;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
+    .cupone-title{font:600 14px var(--font-body);text-transform:uppercase;letter-spacing:.15em;color:#5C2A4D}
+    .cupone-content{padding:28px 20px;text-align:center}
+    .cupone-divider{font:400 18px var(--font-body);color:#A15A82;margin:12px 0;opacity:.7}
+    .cupone-main-text{font:400 16px var(--font-body);color:#6b4f2e;margin-bottom:8px;letter-spacing:.05em}
+    .cupone-highlight{font:700 42px var(--font-heading);color:#8B3A3A;margin:12px 0;text-shadow:1px 1px 0 rgba(201,150,44,.4);transform:rotate(-2deg);display:inline-block}
+    .cupone-footer{padding:16px 20px 20px;text-align:center;border-top:2px dashed #8B6B3D;background:rgba(139,107,61,.05)}
+    .cupone-ornament{height:24px;margin:8px 0;color:#8B6B3D;opacity:.6}
+    .cupone-date{font:italic 13px var(--font-body);color:#6b4f2e;margin:8px 0}
+    .cupone-code{font:500 16px var(--font-heading);color:#A15A82;margin-top:10px;letter-spacing:.08em}
+    .cupone-close{position:absolute;top:12px;right:12px;width:32px;height:32px;border:none;background:rgba(201,150,44,.3);color:#5C2A4D;font:600 20px sans-serif;cursor:pointer;border-radius:50%;transition:all .2s;padding:0;display:flex;align-items:center;justify-content:center}
+    .cupone-close:hover{background:rgba(201,150,44,.6);transform:rotate(90deg)}
+    @keyframes cuponPop{from{opacity:0;transform:scale(.7) rotateX(-20deg)}to{opacity:1;transform:scale(1) rotateX(0)}}
+    @media (prefers-reduced-motion:reduce){.cupone{animation:none;opacity:1}}
   </style>
   <template id="__bundler_thumbnail">
     <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
@@ -268,16 +290,69 @@
           </div>
         </div>
       </div>
+
+      <!-- Cupón Estilo Beso -->
+      <div class="cupone-container" id="cuponModal">
+        <div class="cupone-backdrop"></div>
+        <div class="cupone">
+          <div class="cupone-header">
+            <svg class="cupone-seal" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3,2"/>
+              <path d="M50 15 L60 35 L82 35 L65 50 L73 70 L50 55 L27 70 L35 50 L18 35 L40 35 Z" fill="currentColor"/>
+            </svg>
+            <div class="cupone-title">CUPÓN ESPECIAL</div>
+          </div>
+
+          <div class="cupone-content">
+            <div class="cupone-divider">✦ ✦ ✦</div>
+            <div class="cupone-main-text">Válido para</div>
+            <div class="cupone-highlight">UN BESO</div>
+            <div class="cupone-divider">✦ ✦ ✦</div>
+          </div>
+
+          <div class="cupone-footer">
+            <svg class="cupone-ornament" viewBox="0 0 200 40" preserveAspectRatio="none">
+              <path d="M10 20 Q30 10, 50 20 T90 20 T130 20 T170 20 T190 20" stroke="currentColor" stroke-width="1" fill="none"/>
+              <circle cx="50" cy="20" r="2" fill="currentColor"/>
+              <circle cx="90" cy="20" r="2" fill="currentColor"/>
+              <circle cx="130" cy="20" r="2" fill="currentColor"/>
+              <circle cx="170" cy="20" r="2" fill="currentColor"/>
+            </svg>
+            <div class="cupone-date">Válido desde hoy y siempre</div>
+            <div class="cupone-code">🌹 AMOR 💕</div>
+          </div>
+
+          <button class="cupone-close" aria-label="cerrar">✕</button>
+        </div>
+      </div>
 </section>
 
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this._handlers = [];
+    this._motionHandler = null;
+  }
+
   componentDidMount() {
     this.rootEl().querySelectorAll('.phone-viewport').forEach((el) => {
       if (el.querySelector('.book-stack')) this.wireBook(el);
       else this.wireOne(el);
     });
+  }
+
+  componentWillUnmount() {
+    this._handlers.forEach(({ target, event, handler }) => {
+      target.removeEventListener(event, handler);
+    });
+    this._handlers = [];
+    if (this._motionHandler) {
+      window.removeEventListener('devicemotion', this._motionHandler);
+      this._motionHandler = null;
+    }
   }
 
   wireBook(root) {
@@ -395,8 +470,10 @@ class Component extends DCLogic {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         DeviceMotionEvent.requestPermission().then((state) => {
           if (state === 'granted') this.setupShake(root);
-        }).catch(() => {});
-      } else {
+        }).catch(() => {
+          this.setupShake(root);
+        });
+      } else if (typeof DeviceMotionEvent !== 'undefined') {
         this.setupShake(root);
       }
     }, { once: true });
@@ -444,8 +521,10 @@ class Component extends DCLogic {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         DeviceMotionEvent.requestPermission().then((state) => {
           if (state === 'granted') this.setupShake(root);
-        }).catch(() => {});
-      } else {
+        }).catch(() => {
+          this.setupShake(root);
+        });
+      } else if (typeof DeviceMotionEvent !== 'undefined') {
         this.setupShake(root);
       }
     }, { once: true });
@@ -454,19 +533,24 @@ class Component extends DCLogic {
   setupShake(root) {
     let last = null;
     let lastShake = 0;
-    window.addEventListener('devicemotion', (ev) => {
+    const shakeHandler = (ev) => {
       const a = ev.accelerationIncludingGravity || ev.acceleration;
-      if (!a || a.x === null) return;
+      if (!a || (a.x === null && a.y === null && a.z === null)) return;
       const now = Date.now();
       if (last) {
-        const delta = Math.abs(a.x - last.x) + Math.abs(a.y - last.y) + Math.abs(a.z - last.z);
-        if (delta > 25 && now - lastShake > 1200) {
+        const dx = Math.abs((a.x || 0) - (last.x || 0));
+        const dy = Math.abs((a.y || 0) - (last.y || 0));
+        const dz = Math.abs((a.z || 0) - (last.z || 0));
+        const delta = dx + dy + dz;
+        if (delta > 15 && now - lastShake > 800) {
           lastShake = now;
           this.burstConfetti(root);
         }
       }
-      last = { x: a.x, y: a.y, z: a.z };
-    });
+      last = { x: a.x || 0, y: a.y || 0, z: a.z || 0 };
+    };
+    window.addEventListener('devicemotion', shakeHandler);
+    this._motionHandler = shakeHandler;
   }
 
   triggerWordEffect(el, root) {
@@ -556,6 +640,19 @@ class Component extends DCLogic {
       else c.style.borderRadius = '2px';
       layer.appendChild(c);
       setTimeout(() => c.remove(), 3200);
+    }
+    this.showCupon();
+  }
+
+  showCupon() {
+    const modal = document.getElementById('cuponModal');
+    if (modal) {
+      modal.classList.add('active');
+      const closeBtn = modal.querySelector('.cupone-close');
+      const backdrop = modal.querySelector('.cupone-backdrop');
+      const closeFn = () => modal.classList.remove('active');
+      closeBtn.addEventListener('click', closeFn, { once: true });
+      backdrop.addEventListener('click', closeFn, { once: true });
     }
   }
 
