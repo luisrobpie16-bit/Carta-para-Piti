@@ -15,7 +15,7 @@ const safeEqual=(a,b)=>typeof a==='string'&&typeof b==='string'&&timingSafeEqual
 const states=new Set(['gray','green','yellow','red']);
 const none=()=>({affection:'gray',intimacy:'gray',note:'',updatedAt:null,expiresAt:null});
 const mimetypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpeg':'image/jpeg','.jpg':'image/jpeg','.png':'image/png','.json':'application/json'};
-const allowed=new Set(['index.html','carta.html','cancion.html','hub.css','support.js','image-slot.js','image-slots.state.json','sintonia/index.html','sintonia/sintonia.js','sintonia/sintonia.css']);
+const allowed=new Set(['index.html','carta.html','cancion.html','hub.css','support.js','image-slot.js','image-slots.state.json','sintonia/index.html','sintonia/sintonia.js','sintonia/cloud.js','sintonia/sintonia.css']);
 const allowedAssets=/^(?:image|uploads)\/[\w.-]+\.(?:jpeg|jpg|png)$|^ds\/[\w.-]+\/(?:styles\.css|ds_bundle\.js)$/i;
 function fail(status,message){const error=new Error(message);error.status=status;throw error;}
 function setupDatabase(path){
@@ -76,7 +76,7 @@ export function makeServer({origin='http://127.0.0.1:8787',dbPath=resolve(homedi
  const file=resolve(root,path);if(relative(root,file).startsWith('..'))fail(404,'Ruta no encontrada.');
  let content;try{if(!statSync(file).isFile())fail(404,'Archivo no encontrado.');content=readFileSync(file);}catch{fail(404,'Archivo no encontrado.');}
  const headers={'Content-Type':mimetypes[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'};
- if(path.startsWith('sintonia/')){headers['Content-Security-Policy']="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";headers['X-Robots-Tag']='noindex,nofollow';}
+ if(path.startsWith('sintonia/')){headers['Content-Security-Policy']="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://dndegtwywqylyvvnfyzg.supabase.co; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";headers['X-Robots-Tag']='noindex,nofollow';}
  res.writeHead(200,headers);res.end(req.method==='HEAD'?undefined:content);
  }
  const server=createServer((req,res)=>handle(req,res).catch(error=>{if(!res.headersSent)output(res,{error:error.status?error.message:'Error del servidor privado.'},error.status||500);else res.end();}));

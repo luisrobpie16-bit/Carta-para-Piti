@@ -1,6 +1,33 @@
-# Sintonía — Nuestro rincón
+# Sintonía - Nuestro rincón
 
-Módulo web autónomo, sin SDK externos ni dependencias. Conserva las dos páginas existentes y el estilo de papel del proyecto. Requiere Node.js 24 LTS o posterior para el servidor SQLite.
+## Producción en GitHub Pages
+
+Sintonía usa Supabase PostgreSQL mediante un RPC autenticado por códigos individuales de alta entropía. Las tablas del esquema privado tienen RLS y no tienen permisos directos para los roles de clientes. La función pública verifica el hash del código, controla las operaciones válidas y devuelve solo el estado actual de cada integrante de la pareja. No se usa un JWT de administración, ni la contraseña PostgreSQL, ni una clave secreta en el frontend. La clave publishable es pública y no autoriza por sí sola acceso a estados.
+
+- Código de configuración: generar en el panel privado, guardar fuera de Git. Código de un solo uso; creación permitida solo si no existe una pareja. La invitación de la pareja es de un uso y vence en 15 minutos.
+- Cada navegador recibe un código individual, guardado en sessionStorage. Guardarlo en un gestor de contraseñas; puede recuperarse la sesión con él. El código vence después de 30 días sin acceso. No compartirlo con la otra persona.
+- Actualización automática cada 5 segundos con la página abierta. No usa Realtime WebSocket; no hay notificaciones ni garantía de actualización en segundo plano.
+- Los estados caducados se eliminan de las respuestas y se limpian al consultar. No se crea una tabla histórica. El proveedor puede conservar copias técnicas y logs según su política; no se ofrece cifrado de extremo a extremo.
+- GitHub Pages comparte origen con otros proyectos del mismo usuario. No cargar scripts de terceros en Sintonía; para más aislamiento usar un origen exclusivo. La sesión utiliza almacenamiento de sesión, no almacenamiento local permanente.
+- Las dos personas pueden desvincular y revocar ambos accesos, y olvidar su propia sesión sin borrar el vínculo. Si se pierden ambos códigos, el administrador debe restablecer el espacio con acuerdo de ambas personas. Después de desvincular se necesita otro código de configuración.
+- Verde expresa disposición, nunca consentimiento.
+
+El archivo supabase-schema.sql es la migración inicial para un proyecto vacío, sin ninguna clave privada. Para configurar la clave de inicio, el administrador puede ejecutar el siguiente SQL en el panel privado solo si no existe pareja. Guardar el resultado fuera de Git y NO compartirlo ni pegarlo en el chat.
+
+~~~sql
+with new_code as (
+ select replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-','') as code
+)
+update sintonia_private.control c
+set setup_hash=sha256(convert_to(new_code.code,'UTF8'))
+from new_code
+where c.id=1 and not exists(select 1 from sintonia_private.member)
+returning new_code.code as setup_code;
+~~~
+
+Pruebas locales: node --test sintonia/server.test.mjs y node sintonia/browser.test.mjs. Prueba cloud solo con espacio vacío y clave TEMPORAL creada específicamente para la prueba: SINTONIA_CLOUD_TEST=1, SINTONIA_TEMP_TEST_KEY=<clave temporal> (variables de entorno); node sintonia/browser.test.mjs. Nunca ejecutar con el código real de la pareja. Revocar el código temporal al terminar.
+
+La vista de demostración sin datos está disponible con ?demo=1. El servidor Node/SQLite local sigue disponible para simulación independiente:
 
 ## Desarrollo local (PowerShell)
 
@@ -17,15 +44,3 @@ Abrir http://127.0.0.1:8787/ y entrar en Sintonía. Crear el espacio, generar in
 ```powershell
 node --test sintonia/server.test.mjs
 ```
-
-## Publicación para ambos iPhone (todavía no realizada)
-
-En GitHub Pages se muestra una vista de prueba interactiva, con ejemplos ficticios, sin solicitudes a la API ni almacenamiento de estados. Se puede probar también con `?demo=1`.
-
-GitHub Pages es estático y no puede ejecutar este servidor. Para compartir estados reales entre teléfonos, se requiere un servidor Node con HTTPS (proxy inverso), disco persistente privado y el mismo origen para la página y la API. Configurar `SINTONIA_ORIGIN` con el origen público HTTPS, `SINTONIA_SETUP_KEY` con una clave aleatoria privada de al menos 24 caracteres, `SINTONIA_DB` fuera del repo (volumen privado, permisos restringidos al proceso) y `PORT`/`SINTONIA_HOST` según el hosting. No entregar la clave de configuración a terceros. No incluir bases, registros, invitaciones ni claves en Git. El proxy no debe registrar cuerpos ni cookies. Utilizar un proxy con límites de peticiones y TLS. No publicar la carta/fotos desde un repo público sin revisar su acceso primero.
-
-El módulo no ofrece cuentas por correo ni recuperación automática: la cookie privada vincula ese navegador durante 30 días. Si se pierde un acceso, la otra persona puede desvincular y comenzar de nuevo; si ambos lo pierden, el operador debe reiniciar los datos del espacio fuera del repo. No hay historial de estados ni alertas push. Las actualizaciones se consultan cada 5 segundos mientras la página está abierta; si no hay conexión, no muestra el estado previo como vigente. La vigencia se aplica en servidor. Cada persona modifica únicamente su registro; el código de invitación es aleatorio, de un solo uso y vence a los 15 minutos. Ambas personas pueden desvincular y eliminar el vínculo y estados.
-
-No se necesita instalar una app nativa; en Safari se podrá añadir a pantalla de inicio una vez hospedado. No es un widget interactivo de iOS, y no garantiza actualización con Safari cerrado. Verde nunca equivale a consentimiento; ambos conservan el derecho a cambiar de opinión.
-
-Prueba visual automatizada en Windows con Edge: `node sintonia/browser.test.mjs` (usa solamente datos ficticios).

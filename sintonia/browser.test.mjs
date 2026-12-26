@@ -7,7 +7,9 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const port=18787,origin='http://127.0.0.1:'+port;
-const setupKey='fictional-test-only-12345678901234';
+const cloudTest=process.env.SINTONIA_CLOUD_TEST==='1';
+const setupKey=cloudTest?process.env.SINTONIA_TEMP_TEST_KEY:'fictional-test-only-12345678901234';
+if(cloudTest&&!/^[0-9a-f]{64}$/.test(setupKey||''))throw Error('Temporary cloud test key required. Never use a real couple code.');
 const server=makeServer({origin,setupKey,dbPath:':memory:'});
 const temp=mkdtempSync(join(tmpdir(),'sintonia-browser-test-'));
 const candidates=[process.env.EDGE_PATH,'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe','C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].filter(Boolean);
@@ -17,7 +19,7 @@ let ws,seq=0;const requests=new Map();
 function command(method,params={},sessionId){return new Promise((resolve,reject)=>{const id=++seq;requests.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));setTimeout(()=>{if(requests.delete(id))reject(Error('Timeout '+method));},8000).unref();});}
 async function evaluate(sid,expr){const r=await command('Runtime.evaluate',{expression:expr,returnByValue:true,awaitPromise:true},sid);if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
 async function until(fn,message){for(let i=0;i<80;i++){if(await fn())return;await wait(150)}throw Error('Timeout '+message);}
-async function page(width){const {browserContextId}=await command('Target.createBrowserContext');const {targetId}=await command('Target.createTarget',{url:'about:blank',browserContextId});const {sessionId}=await command('Target.attachToTarget',{targetId,flatten:true});await command('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true},sessionId);await command('Page.navigate',{url:origin+'/sintonia/'},sessionId);await until(()=>evaluate(sessionId,"!!document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden"),'landing');return sessionId;}
+async function page(width){const {browserContextId}=await command('Target.createBrowserContext');const {targetId}=await command('Target.createTarget',{url:'about:blank',browserContextId});const {sessionId}=await command('Target.attachToTarget',{targetId,flatten:true});await command('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true},sessionId);await command('Page.navigate',{url:origin+'/sintonia/'+(cloudTest?'?cloud=1':'')},sessionId);await until(()=>evaluate(sessionId,"!!document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden"),'landing');return sessionId;}
 try{
  server.listen(port,'127.0.0.1');await once(server,'listening');
  const portFile=join(temp,'DevToolsActivePort');await until(()=>existsSync(portFile),'Edge launch');
@@ -44,6 +46,17 @@ try{
  await until(()=>evaluate(a,"document.querySelector('#my-info').textContent==='Sin estado vigente.'"),'clear');
  await evaluate(b,"document.querySelector('#refresh').click();true");
  await until(()=>evaluate(b,"document.querySelector('#partner-affection').dataset.value==='gray'"),'clear sync');
+ if(cloudTest){
+  const c=await page(390);
+  const device=await evaluate(a,"window.SintoniaCloud.deviceCode()");
+  await evaluate(c,"document.querySelector('#device-input').value="+JSON.stringify(device)+";document.querySelector('#recover-form').requestSubmit();true");
+  await until(()=>evaluate(c,"!document.querySelector('#linked').hidden"),'recover access');
+  await evaluate(a,"window.confirm=()=>true;document.querySelector('#unlink').click();true");
+  await until(()=>evaluate(a,"!document.querySelector('#welcome').hidden"),'unlink');
+  await evaluate(b,"document.querySelector('#refresh').click();true");
+  await until(()=>evaluate(b,"!document.querySelector('#welcome').hidden"),'second session revoked');
+  console.log('PASS: live Supabase browser pairing, recovery and unlink.');
+ }
  await command('Page.navigate',{url:origin+'/sintonia/?demo=1'},b);
  await until(()=>evaluate(b,"document.querySelector('#connection')?.textContent.includes('Vista de prueba')"),'static preview');
  assert.equal(await evaluate(b,"document.querySelector('#welcome').hidden && !document.querySelector('#linked').hidden && document.querySelector('#note').hidden"),true);

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F3E7C9"><meta name="robots" content="noindex,nofollow"><title>Sintonía · Nuestro rincón</title>
-<link rel="stylesheet" href="../hub.css"><link rel="stylesheet" href="./sintonia.css"><script src="./sintonia.js" defer></script></head>
+<link rel="stylesheet" href="../hub.css"><link rel="stylesheet" href="./sintonia.css"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://dndegtwywqylyvvnfyzg.supabase.co; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><script src="./cloud.js" defer></script><script src="./sintonia.js" defer></script></head>
 <body class="hub-body sintonia-body"><main class="paper sintonia-paper">
 <nav aria-label="Navegación"><a class="back-link" href="../index.html">← Volver a nuestro rincón</a></nav>
 <header><p class="eyebrow">Cuidarnos también es escucharnos</p><div class="s-mark" aria-hidden="true"><span></span><span></span><span></span></div><h1>Sintonía</h1><p class="intro">Un espacio para decir cómo estamos, a nuestro propio ritmo.</p></header>
@@ -8,7 +8,7 @@
 <section id="welcome" hidden><h2>Un espacio de los dos</h2><p>Vinculen sus teléfonos con una invitación privada. Cada persona decide qué compartir.</p>
 <form id="create-form"><label for="setup-key">Clave de configuración</label><input id="setup-key" type="password" autocomplete="off" required><button class="primary" type="submit">Crear nuestro espacio</button></form>
 <div class="divider"><span>o</span></div>
-<form id="join-form"><label for="invite-input">Invitación de tu pareja</label><input id="invite-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" required><button type="submit">Vincular mi teléfono</button></form></section>
+<form id="join-form"><label for="invite-input">Invitación de tu pareja</label><input id="invite-input" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" required><button type="submit">Vincular mi teléfono</button></form><div id="recover-section" hidden><div class="divider"><span>o</span></div><form id="recover-form"><label for="device-input">Recuperar mi acceso personal</label><input id="device-input" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required><button type="submit">Entrar con mi código</button></form></div></section>
 <section id="linked" hidden>
 <div id="pending" class="panel" hidden><h2>Invitá a tu pareja</h2><p>El código vence en 15 minutos y sirve una sola vez. Compartilo solo con esa persona.</p><p id="invite-code" class="invite" hidden></p><button id="new-invite" type="button">Generar invitación</button><button id="copy-invite" type="button" hidden>Copiar código</button></div>
 <section aria-labelledby="partner-heading" class="panel partner"><div class="section-header"><div><p class="eyebrow">Para escucharnos</p><h2 id="partner-heading">Mi pareja</h2></div><button id="refresh" class="subtle" type="button">Actualizar</button></div>
@@ -20,7 +20,7 @@
 <label for="expiry">Compartir durante</label><select id="expiry"><option value="1">1 hora</option><option value="3">3 horas</option><option value="6" selected>6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option></select>
 <button class="primary" type="submit" id="save">Compartir mi estado</button><button class="subtle clear" id="clear" type="button">Dejar mi estado sin definir</button></form>
 </section>
-<details class="about"><summary>Privacidad y vinculación</summary><p>No hay historial ni actualizaciones públicas. Podés borrar lo compartido o desvincularte en cualquier momento. Al desvincular, se eliminan los dos estados y se cierran ambos accesos.</p><button type="button" id="unlink" class="danger">Desvincularnos</button></details>
+<details id="device-access" class="about" hidden><summary>Mi acceso personal</summary><p>Guardá este código en un lugar privado. Es tu acceso individual y no es la invitación de tu pareja. Si cerrás el navegador, podés volver a entrar con él.</p><button id="copy-device" type="button">Copiar mi código</button><button id="forget-device" type="button" class="subtle">Cerrar sesión</button></details><details class="about"><summary>Privacidad y vinculación</summary><p>No hay historial ni actualizaciones públicas. Podés borrar lo compartido o desvincularte en cualquier momento. Al desvincular, se eliminan los dos estados y se cierran ambos accesos.</p><button type="button" id="unlink" class="danger">Desvincularnos</button></details>
 </section>
 <p id="feedback" class="feedback" role="alert" hidden></p><footer><div class="ornament" aria-hidden="true">♡</div><p>Verde expresa disposición, no consentimiento. Preguntar, escuchar y respetar siempre es parte del cariño.</p></footer>
 </main></body></html>
