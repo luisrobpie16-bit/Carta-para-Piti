@@ -44,5 +44,14 @@ try{
  await until(()=>evaluate(a,"document.querySelector('#my-info').textContent==='Sin estado vigente.'"),'clear');
  await evaluate(b,"document.querySelector('#refresh').click();true");
  await until(()=>evaluate(b,"document.querySelector('#partner-affection').dataset.value==='gray'"),'clear sync');
+ await command('Page.navigate',{url:origin+'/sintonia/?demo=1'},b);
+ await until(()=>evaluate(b,"document.querySelector('#connection')?.textContent.includes('Vista de prueba')"),'static preview');
+ assert.equal(await evaluate(b,"document.querySelector('#welcome').hidden && !document.querySelector('#linked').hidden && document.querySelector('#note').hidden"),true);
+ await evaluate(b,"document.querySelector('input[name=affection][value=red]').click();document.querySelector('#state-form').requestSubmit();true");
+ assert.equal(await evaluate(b,"document.querySelector('#feedback').textContent.includes('Nada se guard')"),true);
+ assert.equal(await evaluate(b,"performance.getEntriesByType('resource').filter(r=>r.name.includes('/api/sintonia/')).length"),0);
+ await evaluate(b,"document.querySelector('#clear').click();true");
+ assert.equal(await evaluate(b,"document.querySelector('input[name=affection]:checked').value"),'gray');
+ console.log('PASS: static preview shows fictional states, clear and no API requests.');
  console.log('PASS: 2 isolated Edge sessions, 390/375px, pair, publish, sync, clear and horizontal layout.');
 }finally{if(ws&&ws.readyState===WebSocket.OPEN){try{await command('Browser.close');}catch{}ws.close();}browser.kill();await new Promise(r=>server.close(r));}
