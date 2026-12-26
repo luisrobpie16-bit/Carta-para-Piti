@@ -1,0 +1,2 @@
+[functions.sintonia-push]
+verify_jwt = false

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const levels={gray:'Sin definir',green:'Receptivo/a',yellow:'Con calma',red:'Necesito espacio'};
 const params=new URLSearchParams(location.search);const cloud=(location.hostname==='luisrobpie16-bit.github.io'||params.get('cloud')==='1')&&window.SintoniaCloud;const demo=params.get('demo')==='1'||(location.hostname.endsWith('.github.io')&&!cloud);
-let connected=false, pendingCode='', fresh=false, dirty=false, busy=false, refreshing=false, current=null, myVersion=null;
+const push=window.SintoniaPush;let pushToken=null;let pushEnabled=false;let connected=false, pendingCode='', fresh=false, dirty=false, busy=false, refreshing=false, current=null, myVersion=null;
 const empty={affection:'gray',intimacy:'gray',note:'',updatedAt:null,expiresAt:null};
 const apiRoot=new URL('/api/sintonia/',location.origin === 'null'?'https://invalid.invalid':location.origin);
 function show(el,on=true){el.hidden=!on;}
@@ -16,7 +16,24 @@ function stamp(value){return value?new Intl.DateTimeFormat('es-CR',{dateStyle:'s
 function stateBadge(el,value){el.dataset.value=value||'gray';el.lastElementChild.textContent=levels[value]||levels.gray;}
 function setForm(state){for(const field of ['affection','intimacy']){const value=state[field]||'gray';document.querySelectorAll('input[name="'+field+'"]').forEach(i=>i.checked=i.value===value);}$('note').value=state.note||'';}
 function setPartner(snapshot){const p=snapshot.partner||empty;stateBadge($('partner-affection'),p.affection);stateBadge($('partner-intimacy'),p.intimacy);$('partner-note').textContent=p.note||'';show($('partner-note'),Boolean(p.note));$('partner-info').textContent=!snapshot.paired?'Aún falta vincular el otro teléfono.':p.expiresAt?'Actualizado: '+stamp(p.updatedAt)+' · Vigente hasta '+stamp(p.expiresAt):'Sin estado vigente.';}
-function update(snapshot){connected=true;fresh=true;show($('welcome'),!snapshot.authenticated);show($('linked'),snapshot.authenticated);if(!snapshot.authenticated){show($('device-access'),false);current=null;myVersion=null;dirty=false;pendingCode='';setPartner({paired:false});setForm(empty);connection('Espacio privado listo para vincular.');return;}
+function pushDisplay(){
+ show($('push-enable'),!pushEnabled);show($('push-disable'),pushEnabled);
+ if(!push?.supported()){$('push-enable').hidden=true;$('push-status').textContent=push?.installationHint()?'En iPhone, agregá Sintonía a la pantalla de inicio y abrila desde su icono.':'Este navegador no admite notificaciones web.';return;}
+ $('push-status').textContent=pushEnabled?'Notificaciones activadas en este dispositivo.':'Recibí avisos aunque no tengas Sintonía abierta.';
+}
+async function syncPush(authenticated){
+ if(!cloud||demo||!push)return;
+ show($('push-panel'),authenticated);
+ const code=authenticated?cloud.deviceCode():'';
+ if(pushToken===code)return;
+ pushToken=code;pushEnabled=false;pushDisplay();
+ if(!code){await push.forgetLocal();return;}
+ try{await push.prepare();const enabled=await push.status(code);if(pushToken===code){pushEnabled=enabled;pushDisplay();}}catch{}
+}
+$('push-enable').addEventListener('click',()=>action(async()=>{if(!cloud?.hasToken())return;await push.enable(cloud.deviceCode());pushEnabled=true;pushDisplay();feedback('Notificaciones activadas en este dispositivo.');}));
+$('push-disable').addEventListener('click',()=>action(async()=>{if(!cloud?.hasToken())return;await push.disable(cloud.deviceCode());pushEnabled=false;pushDisplay();feedback('Notificaciones desactivadas.');}));
+if(cloud&&!demo&&push?.supported())push.prepare().catch(()=>{});
+function update(snapshot){void syncPush(snapshot.authenticated);connected=true;fresh=true;show($('welcome'),!snapshot.authenticated);show($('linked'),snapshot.authenticated);if(!snapshot.authenticated){show($('device-access'),false);current=null;myVersion=null;dirty=false;pendingCode='';setPartner({paired:false});setForm(empty);connection('Espacio privado listo para vincular.');return;}
 show($('device-access'),Boolean(cloud&&!demo));current=snapshot;const mine=snapshot.me||empty;const version=mine.updatedAt||null;if(!dirty||version!==myVersion){setForm(mine);dirty=false;myVersion=version;}
 $('my-info').textContent=mine.expiresAt?'Compartido hasta '+stamp(mine.expiresAt):'Sin estado vigente.';
 setPartner(snapshot);show($('pending'),!snapshot.paired);if(snapshot.paired){pendingCode='';$('invite-code').textContent='';show($('invite-code'),false);show($('copy-invite'),false);}
@@ -36,8 +53,8 @@ $('unlink').addEventListener('click',()=>{if(!confirm('¿Desvincular los dos tel
 $('refresh').addEventListener('click',refresh);window.addEventListener('focus',refresh);window.addEventListener('offline',()=>{if(!demo)disconnected(Error('Sin conexión'));});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 $('recover-form').addEventListener('submit',e=>{e.preventDefault();if(!cloud||demo)return;action(async()=>{const res=await cloud.recover($('device-input').value.trim());$('device-input').value='';update(res);feedback('Acceso recuperado.');});});
 $('copy-device').addEventListener('click',async()=>{if(!cloud||demo)return;try{await navigator.clipboard.writeText(cloud.deviceCode());feedback('C\u00f3digo copiado. Guardalo de forma privada, no lo compartas.');}catch{feedback('No se pudo copiar el c\u00f3digo.');}});
-$('forget-device').addEventListener('click',()=>{if(!cloud||demo)return;if(!confirm('Cerrar esta sesi\u00f3n sin desvincular el espacio? Necesitar\u00e1s tu c\u00f3digo personal para volver a entrar.'))return;cloud.forget();update({authenticated:false});feedback('Sesi\u00f3n cerrada.');});
-window.addEventListener('sintonia-access-changed',()=>{if(!cloud||demo)return;fresh=false;current=null;myVersion=null;dirty=false;setForm(empty);setPartner({paired:false});show($('linked'),false);show($('welcome'),!cloud.hasToken());connection(cloud.hasToken()?'Actualizando tu acceso.':'Sesi\u00f3n cerrada.');refresh();});
+$('forget-device').addEventListener('click',()=>{if(!cloud||demo)return;if(!confirm('Cerrar esta sesi\u00f3n sin desvincular el espacio? Necesitar\u00e1s tu c\u00f3digo personal para volver a entrar.'))return;action(async()=>{if(push?.supported()){try{await push.disable(cloud.deviceCode());}catch{await push.forgetLocal();}}cloud.forget();update({authenticated:false});feedback('Sesi\u00f3n cerrada.');});});
+window.addEventListener('sintonia-access-changed',()=>{if(!cloud||demo)return;fresh=false;current=null;myVersion=null;dirty=false;void syncPush(false);setForm(empty);setPartner({paired:false});show($('linked'),false);show($('welcome'),!cloud.hasToken());connection(cloud.hasToken()?'Actualizando tu acceso.':'Sesi\u00f3n cerrada.');refresh();});
 setInterval(()=>{if(current?.partner?.expiresAt&&Date.now()>=current.partner.expiresAt)setPartner({...current,partner:empty});if(!document.hidden)refresh();},5000);
 if(demo){
   connection('Vista de prueba: no sincroniza ni guarda estados. No ingreses informaci\u00f3n personal.');
