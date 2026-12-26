@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeServer } from './server.mjs';
+import { once } from 'node:events';
+test('Sintonía: flujo independiente de dos teléfonos y permisos',async(t)=>{
+ let time=Date.now();
+ const setupKey='test-only-setup-random-key-123456789';
+ const server=makeServer({origin:'http://127.0.0.1:8787',dbPath:':memory:',setupKey,now:()=>time});
+ server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port;
+ function client(){let cookie='';return async(path,body,origin='http://127.0.0.1:8787')=>{const res=await fetch(base+'/api/sintonia/'+path,{method:body===undefined?'GET':'POST',headers:{...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{Origin:origin,'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];return {status:res.status,data:await res.json(),cookie:res.headers.get('set-cookie')};};}
+ const a=client(),b=client(),c=client();
+ assert.equal((await a('state')).data.authenticated,false);
+ assert.equal((await c('create',{setupKey:'incorrect'})).status,403);
+ assert.equal((await c('create',{setupKey},'https://evil.invalid')).status,403);
+ const created=await a('create',{setupKey});assert.equal(created.status,200);assert.match(created.cookie,/HttpOnly/);assert.match(created.cookie,/SameSite=Strict/);
+ assert.equal((await c('create',{setupKey})).status,409);
+ assert.equal((await c('update',{affection:'green',intimacy:'red',note:'',expiresIn:3})).status,401);
+ time+=16*60000;const expired=await b('join',{invite:created.data.invite});assert.equal(expired.status,403);
+ const issued=await a('invite',{});const joined=await b('join',{invite:issued.data.invite});assert.equal(joined.data.snapshot.paired,true);assert.equal((await c('join',{invite:issued.data.invite})).status,403);
+ assert.equal((await b('invite',{})).status,409);
+ assert.equal((await a('state')).data.paired,true);
+ const updated=await a('update',{affection:'green',intimacy:'red',note:'Nota ficticia A',expiresIn:1,slot:2});assert.equal(updated.status,200);
+ const seen=await b('state');assert.equal(seen.data.partner.affection,'green');assert.equal(seen.data.partner.intimacy,'red');assert.equal(seen.data.me.affection,'gray');assert.equal(seen.data.partner.note,'Nota ficticia A');
+ assert.equal((await b('update',{affection:'yellow',intimacy:'gray',note:'Nota ficticia B',expiresIn:3})).status,200);
+ const readA=await a('state');assert.equal(readA.data.me.affection,'green');assert.equal(readA.data.partner.affection,'yellow');
+ assert.equal((await c('state')).data.authenticated,false);assert.equal((await c('state')).data.partner,undefined);
+ assert.equal((await a('update',{affection:'bad',intimacy:'red',note:'',expiresIn:1})).status,400);
+ const home=await fetch(base+'/');assert.equal(home.status,200);assert.match(await home.text(),/sintonia\//);
+ const page=await fetch(base+'/sintonia/');assert.equal(page.status,200);assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+ assert.equal((await fetch(base+'/sintonia/server.mjs')).status,404);
+ assert.equal((await fetch(base+'/.git/config')).status,404);
+ time+=61*60000;const gone=await b('state');assert.equal(gone.data.partner.affection,'gray');assert.equal(gone.data.partner.note,'');
+ await b('update',{affection:'gray',intimacy:'gray',note:'',expiresIn:1});assert.equal((await a('state')).data.partner.note,'');
+ assert.equal((await b('unlink',{})).status,200);assert.equal((await a('state')).data.authenticated,false);assert.equal((await b('state')).data.authenticated,false);
+ assert.equal((await c('join',{invite:issued.data.invite})).status,403);
+});
