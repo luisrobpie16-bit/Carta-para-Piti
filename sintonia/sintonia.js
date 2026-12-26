@@ -37,6 +37,7 @@ $('refresh').addEventListener('click',refresh);window.addEventListener('focus',r
 $('recover-form').addEventListener('submit',e=>{e.preventDefault();if(!cloud||demo)return;action(async()=>{const res=await cloud.recover($('device-input').value.trim());$('device-input').value='';update(res);feedback('Acceso recuperado.');});});
 $('copy-device').addEventListener('click',async()=>{if(!cloud||demo)return;try{await navigator.clipboard.writeText(cloud.deviceCode());feedback('C\u00f3digo copiado. Guardalo de forma privada, no lo compartas.');}catch{feedback('No se pudo copiar el c\u00f3digo.');}});
 $('forget-device').addEventListener('click',()=>{if(!cloud||demo)return;if(!confirm('Cerrar esta sesi\u00f3n sin desvincular el espacio? Necesitar\u00e1s tu c\u00f3digo personal para volver a entrar.'))return;cloud.forget();update({authenticated:false});feedback('Sesi\u00f3n cerrada.');});
+window.addEventListener('sintonia-access-changed',()=>{if(!cloud||demo)return;fresh=false;current=null;myVersion=null;dirty=false;setForm(empty);setPartner({paired:false});show($('linked'),false);show($('welcome'),!cloud.hasToken());connection(cloud.hasToken()?'Actualizando tu acceso.':'Sesi\u00f3n cerrada.');refresh();});
 setInterval(()=>{if(current?.partner?.expiresAt&&Date.now()>=current.partner.expiresAt)setPartner({...current,partner:empty});if(!document.hidden)refresh();},5000);
 if(demo){
   connection('Vista de prueba: no sincroniza ni guarda estados. No ingreses informaci\u00f3n personal.');
